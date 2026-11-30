@@ -183,7 +183,7 @@ function liquidweb_ClientArea(array $params): array
     // Read-only request through WHMCS's existing authorized service page.
     // Fetch graphs only when requested, so normal visits keep their original cost.
     if ($vars['lwError'] === '' && ($_GET['lw_network'] ?? '') === '1') {
-        $networkKey = 'i18n021b1-' . $key;
+        $networkKey = 'traffic-period-2-' . $key;
         $cachedNetwork = $_SESSION['liquidweb_network'][$networkKey] ?? null;
         if (is_array($cachedNetwork) && ($cachedNetwork['expires'] ?? 0) > time()) {
             $vars['lwNetwork'] = $cachedNetwork['network'];
@@ -216,10 +216,19 @@ function liquidweb_ClientArea(array $params): array
     if ($serviceStatus === 'Active' && $vars['lwError'] === '') {
         $vars['lwFirewallUrl'] = 'clientarea.php?action=productdetails&id=' . (int) $params['serviceid'] . '&lw_firewall=1';
         $vars['lwFirewallOpened'] = ($_GET['lw_firewall'] ?? '') === '1';
+        $vars['lwCanManage'] = \Duplika\LiquidWeb\ClientFirewall::owner((int)$params['userid']);
+        if ($vars['lwFirewallOpened'] && $vars['lwCanManage'] && ($_GET['lw_catalog'] ?? '') === '1') {
+            $catalog = null;
+            try {
+                $api = new \Duplika\LiquidWeb\Api($username, $password);
+                $catalog = $api->call('network/firewall/getbasicoptions', ['uniq_id'=>$uid])['options'] ?? null;
+            } catch (\Throwable $e) { /* Let the editor offer a retry. */ }
+            return ['templatefile'=>'clientarea', 'vars'=>['lwCatalogOnly'=>true, 'lwCatalog'=>json_encode($catalog)]];
+        }
         if ($vars['lwFirewallOpened']) {
             try {
                 $api = new \Duplika\LiquidWeb\Api($username, $password);
-                $editor = \Duplika\LiquidWeb\ClientFirewall::owner((int)$params['userid']);
+                $editor = $vars['lwCanManage'];
                 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['lw_save'])) {
                     try {
                         \Duplika\LiquidWeb\ClientFirewall::save($params, $uid, $api, $_POST);
@@ -278,8 +287,7 @@ function liquidweb_ClientArea(array $params): array
                 if ($editor && $mode !== 'saved') {
                     try {
                         $config = \Duplika\LiquidWeb\Firewall::configuration($details);
-                        $options = $api->call('network/firewall/getbasicoptions',['uniq_id'=>$uid])['options'] ?? [];
-                        $vars['lwEditor'] = json_encode(['config'=>$config, 'options'=>$options, 'lang'=>\Duplika\LiquidWeb\Text::all()],JSON_THROW_ON_ERROR);
+                        $vars['lwEditor'] = json_encode(['config'=>$config, 'lang'=>\Duplika\LiquidWeb\Text::all()],JSON_THROW_ON_ERROR);
                         $vars['lwRevision'] = \Duplika\LiquidWeb\ClientFirewall::revision($params,$uid,$config);
                         $vars['lwToken'] = generate_token('plain');
                     } catch (\Throwable $e) { $vars['lwEditInfo'] = \Duplika\LiquidWeb\Text::t('fwUnsupported'); }

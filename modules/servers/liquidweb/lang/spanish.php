@@ -89,4 +89,13 @@ return [
     'fwEmptyDraft' => 'Agregá una regla para usar el modo avanzado.',
     'fwSame' => 'La configuración es igual a la vigente.',
     'fwMissing' => 'Seleccioná al menos un servicio o agregá una regla.',
+    'dataUntil' => 'Datos disponibles hasta',
+    'fwReorder' => 'Reordenar reglas',
+    'fwFinish' => 'Terminar de ordenar',
+    'fwChanged' => 'Modificada',
+    'fwAdded' => 'Agregada',
+    'fwDeleted' => 'Quitada',
+    'fwLoading' => 'Cargando servicios…',
+    'fwRetry' => 'Volver a consultar los servicios',
+    'fwActions' => 'Controles',
 ];
