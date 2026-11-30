@@ -211,6 +211,58 @@ function liquidweb_ClientArea(array $params): array
             }
         }
     }
+    $vars['lwFirewallUrl'] = '';
+    if ($serviceStatus === 'Active' && $vars['lwError'] === '') {
+        $vars['lwFirewallUrl'] = 'clientarea.php?action=productdetails&id=' . (int) $params['serviceid'] . '&lw_firewall=1';
+        $vars['lwFirewallOpened'] = ($_GET['lw_firewall'] ?? '') === '1';
+        if ($vars['lwFirewallOpened']) {
+            try {
+                $api = new \Duplika\LiquidWeb\Api($username, $password);
+                $details = $api->call('network/firewall/details', ['uniq_id' => $uid]);
+                $mode = $details['type'] ?? null;
+                if (!in_array($mode, ['none', 'basic', 'advanced', 'saved'], true)) {
+                    throw new \UnexpectedValueException();
+                }
+                $vars['lwFirewallMode'] = \Duplika\LiquidWeb\Text::t('fw_' . $mode);
+                if ($mode === 'basic') {
+                    $rules = $details['allow'] ?? null;
+                } elseif ($mode === 'none') {
+                    $rules = [];
+                } else {
+                    $rules = $details['rules'] ?? null;
+                    if (!is_array($rules)) {
+                        $result = $api->call('network/firewall/rules', ['uniq_id' => $uid]);
+                        $rules = $result['rules'] ?? null;
+                    }
+                }
+                if (!is_array($rules) || !array_is_list($rules)) {
+                    throw new \UnexpectedValueException();
+                }
+                $rows = [];
+                foreach ($rules as $rule) {
+                    if (is_string($rule) && trim($rule) !== '') {
+                        $rows[] = $rule;
+                    } elseif (is_array($rule) && $rule && $mode !== 'basic') {
+                        $fields = [];
+                        foreach ($rule as $key => $value) {
+                            if (!is_string($key) || !is_scalar($value)) {
+                                throw new \UnexpectedValueException();
+                            }
+                            $fields[] = $key . ': ' . (is_bool($value) ? json_encode($value) : $value);
+                        }
+                        $rows[] = implode(' · ', $fields);
+                    } else {
+                        throw new \UnexpectedValueException();
+                    }
+                }
+                $vars['lwFirewallRules'] = $rows;
+                $vars['lwFirewallDisabled'] = $mode === 'none';
+                $vars['lwFirewallBasic'] = $mode === 'basic';
+            } catch (\Throwable $e) {
+                $vars['lwFirewallError'] = true;
+            }
+        }
+    }
     $vars['lwLang'] = \Duplika\LiquidWeb\Text::all();
     return ['templatefile' => 'clientarea', 'vars' => $vars];
 }
