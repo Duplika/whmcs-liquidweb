@@ -1,4 +1,4 @@
-{if !$lwSuspended}
+{if !empty($lwCatalogOnly)}<span hidden data-lw-catalog="{$lwCatalog|escape:'html'}"></span>{elseif !$lwSuspended}
 {literal}
 <style>
 .lw-server, .lw-server h3, .lw-server p, .lw-server dt, .lw-server dd {
@@ -30,12 +30,23 @@
 .lw-editor .lw-controls label {display:block;text-align:left}
 .lw-editor .lw-controls button,.lw-editor .lw-controls label {margin:.25rem}
 .lw-editor li {margin:.4rem 0;text-align:left}
+.lw-network [hidden] {display:none!important}
+.lw-editor .lw-controls {border:0;padding:.25rem 0}
+.lw-editor .lw-rules button {white-space:nowrap}
+.lw-freshness {text-align:left;font-size:.9em}
+.lw-freshness summary {cursor:pointer}
 .lw-server dl dt { font-weight: 600; }
 .lw-server p:last-child { margin-bottom: 0; }
 .lw-server .lw-network { margin-top: 1.5rem; }
 .lw-server .lw-network h4 { text-align: left; font-size: 1rem; }
 .lw-server .lw-network img { display: block; width: 100%; height: auto; margin: .75rem 0; }
 @media (max-width: 575px) {
+    .lw-editor .lw-rules thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+    .lw-editor .lw-rules,.lw-editor .lw-rules tbody,.lw-editor .lw-rules tr,.lw-editor .lw-rules td,.lw-editor .lw-rules th {display:block;width:auto}
+    .lw-editor .lw-rules tr {padding:.65rem 0;border-bottom:1px solid #aaa}
+    .lw-editor .lw-rules tbody td,.lw-editor .lw-rules tbody th {padding:.15rem .4rem;border:0}
+    .lw-editor .lw-rules td[data-label]::before {content:attr(data-label) " · ";font-weight:600}
+
     .lw-server dl { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
     .lw-server dl dd { margin-bottom: .75rem; }
 }
@@ -55,7 +66,7 @@
                 <dt>{$lwLang.powerStatus|escape:'html'}</dt>
                 <dd>{$lwPower|escape:'html'}</dd>
             </dl>
-            <p class="text-muted"><small>{$lwLang.lastChecked|escape:'html'}: {$lwUpdated|escape:'html'}. {$lwLang.powerCached|escape:'html'}</small></p>
+            <details class="lw-freshness"><summary>{$lwLang.lastChecked|escape:'html'} · {$lwUpdated|escape:'html'}</summary><p>{$lwLang.powerCached|escape:'html'}</p></details>
             {if $lwFirewallUrl}
                 <section class="lw-network" aria-label="Cloud Firewall">
                     <h4>Cloud Firewall</h4>
@@ -64,7 +75,7 @@
                         {if $lwFirewallError}
                             <p role="status">{$lwLang.fwError|escape:'html'}</p>
                         {else}
-                            <p><strong>{$lwFirewallMode|escape:'html'}</strong></p>
+                            <div class="lw-current"><p><strong>{$lwFirewallMode|escape:'html'}</strong></p>
                             {if $lwDisplayRows}
                                 <div class="table-responsive"><table class="table table-striped lw-rules"><thead><tr>
                                 {foreach ['fwName','fwPort','fwProtocol','fwSource','fwDest','fwAction'] as $key}<th scope="col">{$lwLang[$key]|escape:'html'}</th>{/foreach}
@@ -81,6 +92,7 @@
                             {elseif !$lwFirewallDisabled}
                                 <p>{$lwLang.fwEmpty|escape:'html'}</p>
                             {/if}
+                            </div>
                         {/if}
                     {/if}
                     {if $lwEditor}
@@ -93,17 +105,17 @@
                             <div class="lw-controls"></div>
                         </form>
                     </div>
-                    <script defer src="modules/servers/liquidweb/editor.js?v=1"></script>
+                    <script defer src="modules/servers/liquidweb/editor.js?v=2"></script>
                     {elseif $lwEditInfo}<p class="text-muted">{$lwEditInfo|escape:'html'}</p>{/if}
-                    <a class="btn btn-default" href="{$lwFirewallUrl|escape:'html'}">{if $lwFirewallOpened}{$lwLang.fwRefresh|escape:'html'}{else}{$lwLang.fwView|escape:'html'}{/if}</a>
+                    <a class="btn btn-default" href="{$lwFirewallUrl|escape:'html'}">{if $lwFirewallOpened}{$lwLang.fwRefresh|escape:'html'}{elseif $lwCanManage}{$lwLang.fwManage|escape:'html'}{else}{$lwLang.fwView|escape:'html'}{/if}</a>
                 </section>
             {/if}
             <section id="lw-network" class="lw-network" aria-label="{$lwLang.networkTraffic|escape:'html'}">
                 <h4>{$lwLang.networkTraffic|escape:'html'}</h4>
                 {if $lwNetwork}
-                    <p><small>{$lwNetwork.period|escape:'html'}</small></p>
+                    <p><strong>{$lwLang.dataUntil|escape:'html'} {$lwNetwork.until|escape:'html'}</strong></p>
                     <img src="{$lwNetwork.image|escape:'html'}" alt="{$lwLang.networkAlt|escape:'html'}" width="900" height="300">
-                    <p class="text-muted"><small>{$lwNetwork.count|escape:'html'} {$lwLang.samples|escape:'html'}. {$lwLang.networkExplanation|escape:'html'} {$lwLang.lastChecked|escape:'html'}: {$lwNetwork.updated|escape:'html'}.</small></p>
+                    <p class="text-muted"><small>{$lwNetwork.period|escape:'html'} · {$lwNetwork.count|escape:'html'} {$lwLang.samples|escape:'html'}. {$lwLang.networkExplanation|escape:'html'} {$lwLang.lastChecked|escape:'html'}: {$lwNetwork.updated|escape:'html'}.</small></p>
                 {elseif $lwNetworkError}
                     <p role="status">{$lwNetworkError|escape:'html'}</p>
                 {else}

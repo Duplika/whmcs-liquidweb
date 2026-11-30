@@ -123,6 +123,7 @@ final class Network
             . '<text x="170" y="284" fill="#00875a">' . $text('outgoing') . '</text></g></svg>';
         return [
             'image' => 'data:image/svg+xml;base64,' . base64_encode($svg),
+            'until' => gmdate('d/m/Y H:i', $last) . ' UTC',
             'period' => gmdate('d/m/Y H:i', $first) . ' – ' . gmdate('d/m/Y H:i', $last) . ' UTC',
             'count' => count($samples),
             'interval' => $interval,

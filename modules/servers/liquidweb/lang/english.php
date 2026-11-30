@@ -89,4 +89,13 @@ return [
     'fwEmptyDraft' => 'Add a rule to use advanced mode.',
     'fwSame' => 'The configuration matches the current settings.',
     'fwMissing' => 'Select at least one service or add a rule.',
+    'dataUntil' => 'Data available through',
+    'fwReorder' => 'Reorder rules',
+    'fwFinish' => 'Finish ordering',
+    'fwChanged' => 'Changed',
+    'fwAdded' => 'Added',
+    'fwDeleted' => 'Removed',
+    'fwLoading' => 'Loading services…',
+    'fwRetry' => 'Retry loading services',
+    'fwActions' => 'Controls',
 ];
