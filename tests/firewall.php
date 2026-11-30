@@ -10,7 +10,9 @@ function check($ok, $why) { if (!$ok) { throw new RuntimeException($why); } }
 $uid = 'ABC123';
 $basic = ['type' => 'basic', 'allow' => ['cpanel', 'http', 'https']];
 $block = ['type' => 'advanced', 'rules' => []];
-foreach ([$basic, ['type' => 'none']] as $original) {
+$rule = ['label'=>'HTTPS','action'=>'allow','protocol'=>'tcp','source_ip'=>'192.0.2.1/32','destination_ip'=>'*','destination_port'=>'443'];
+$advanced = Firewall::configuration(['system'=>'liquidweb','type'=>'advanced','rules'=>[$rule]]);
+foreach ([$basic, ['type' => 'none'], $advanced] as $original) {
     $remote = $original; $record = null; $writes = 0; $saves = [];
     $read = function () use (&$remote) { return ['system' => 'liquidweb'] + $remote; };
     $save = function ($value) use (&$record, &$saves) { $record = $value; $saves[] = $value; };
@@ -43,6 +45,9 @@ mustFail(fn() => Firewall::run(true, $uid, null, $readBlock, $noWrite, $noSave))
 mustFail(fn() => Firewall::run(false, $uid, null, $readBlock, $noWrite, $noSave));
 foreach ([['system' => 'other', 'type' => 'none'], ['system' => 'liquidweb', 'type' => 'advanced', 'rules' => [['action' => 'allow']]], ['system' => 'liquidweb', 'type' => 'basic', 'allow' => 'http']] as $invalid) {
     mustFail(fn() => Firewall::configuration($invalid));
+}
+foreach ([['source_ip'=>'192.0.2.1/33'], ['destination_port'=>'65536'], ['destination_port'=>'500-20'], ['action'=>'unsupported'], ['unrecognized'=>'*']] as $invalidField) {
+    mustFail(fn() => Firewall::rule($invalidField + $rule));
 }
 $record = ['phase' => 'blocked', 'original' => $basic];
 $changed = fn() => ['system' => 'liquidweb', 'type' => 'basic', 'allow' => ['ssh']];
