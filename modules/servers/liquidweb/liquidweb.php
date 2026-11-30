@@ -15,6 +15,7 @@ require_once __DIR__ . '/lib/Api.php';
 require_once __DIR__ . '/lib/Network.php';
 require_once __DIR__ . '/lib/Firewall.php';
 require_once __DIR__ . '/lib/State.php';
+require_once __DIR__ . '/lib/ClientFirewall.php';
 
 function liquidweb_MetaData(): array
 {
@@ -218,6 +219,17 @@ function liquidweb_ClientArea(array $params): array
         if ($vars['lwFirewallOpened']) {
             try {
                 $api = new \Duplika\LiquidWeb\Api($username, $password);
+                $editor = \Duplika\LiquidWeb\ClientFirewall::owner((int)$params['userid']);
+                if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['lw_save'])) {
+                    try {
+                        \Duplika\LiquidWeb\ClientFirewall::save($params, $uid, $api, $_POST);
+                        $vars['lwMessage'] = \Duplika\LiquidWeb\Text::t('fwDone');
+                    } catch (\DomainException $e) {
+                        $vars['lwMessage'] = \Duplika\LiquidWeb\Text::t($e->getMessage());
+                    } catch (\Throwable $e) {
+                        $vars['lwMessage'] = \Duplika\LiquidWeb\Text::t('fwUnconfirmed');
+                    }
+                }
                 $details = $api->call('network/firewall/details', ['uniq_id' => $uid]);
                 $mode = $details['type'] ?? null;
                 if (!in_array($mode, ['none', 'basic', 'advanced', 'saved'], true)) {
@@ -254,6 +266,25 @@ function liquidweb_ClientArea(array $params): array
                     } else {
                         throw new \UnexpectedValueException();
                     }
+                }
+                $vars['lwDisplayRows'] = [];
+                if (in_array($mode, ['advanced','saved'], true)) {
+                    foreach ($rules as $rule) {
+                        if (!is_array($rule) || array_diff(['label','action','protocol','source_ip','destination_ip','destination_port'],array_keys($rule))
+                            || count($rule)!==6) { $vars['lwDisplayRows'] = []; break; }
+                        $vars['lwDisplayRows'][] = $rule;
+                    }
+                }
+                if ($editor && $mode !== 'saved') {
+                    try {
+                        $config = \Duplika\LiquidWeb\Firewall::configuration($details);
+                        $options = $api->call('network/firewall/getbasicoptions',['uniq_id'=>$uid])['options'] ?? [];
+                        $vars['lwEditor'] = json_encode(['config'=>$config, 'options'=>$options, 'lang'=>\Duplika\LiquidWeb\Text::all()],JSON_THROW_ON_ERROR);
+                        $vars['lwRevision'] = \Duplika\LiquidWeb\ClientFirewall::revision($params,$uid,$config);
+                        $vars['lwToken'] = generate_token('plain');
+                    } catch (\Throwable $e) { $vars['lwEditInfo'] = \Duplika\LiquidWeb\Text::t('fwUnsupported'); }
+                } else {
+                    $vars['lwEditInfo'] = \Duplika\LiquidWeb\Text::t($editor ? 'fwUnsupported' : 'fwOwner');
                 }
                 $vars['lwFirewallRules'] = $rows;
                 $vars['lwFirewallDisabled'] = $mode === 'none';

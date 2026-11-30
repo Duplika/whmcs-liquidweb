@@ -53,20 +53,7 @@ final class State
 
     private static function execute(array $params, string $uid, bool $suspend, Api $api, ?array $original): void
     {
-        // MySQL advisory locks span the snapshot commit and remote requests.
-        // Hold both the service and remote-asset lock to serialize suspend/restore.
-        $binding = self::binding($params, $uid);
-        $remote = hash('sha256', $binding['account'] . ':' . $uid);
-        $connection = Capsule::connection();
-        $locks = [];
-        try {
-            foreach (['lw-service-' . $binding['service'], 'lw-' . substr($remote, 0, 60)] as $name) {
-                $result = $connection->select('SELECT GET_LOCK(?, 0) AS acquired', [$name]);
-                if ((int) ($result[0]->acquired ?? 0) !== 1) {
-                    throw new \RuntimeException('Another firewall operation is running. Retry later.');
-                }
-                $locks[] = $name;
-            }
+        self::locked($params, $uid, function ($binding, $remote) use ($params, $uid, $suspend, $api, $original) {
             self::install();
             $row = self::get($binding['service']);
             $encoded = json_encode($binding, JSON_THROW_ON_ERROR);
@@ -97,6 +84,26 @@ final class State
                         ['remote_key' => $remote, 'binding' => $encoded,
                             'snapshot' => json_encode($state, JSON_THROW_ON_ERROR)]);
                 });
+        });
+    }
+
+    public static function locked(array $params, string $uid, callable $operation)
+    {
+        // MySQL advisory locks span the snapshot commit and remote requests.
+        // Hold both the service and remote-asset lock to serialize suspend/restore.
+        $binding = self::binding($params, $uid);
+        $remote = hash('sha256', $binding['account'] . ':' . $uid);
+        $connection = Capsule::connection();
+        $locks = [];
+        try {
+            foreach (['lw-service-' . $binding['service'], 'lw-' . substr($remote, 0, 60)] as $name) {
+                $result = $connection->select('SELECT GET_LOCK(?, 0) AS acquired', [$name]);
+                if ((int) ($result[0]->acquired ?? 0) !== 1) {
+                    throw new \RuntimeException('Another firewall operation is running. Retry later.');
+                }
+                $locks[] = $name;
+            }
+            return $operation($binding, $remote);
         } finally {
             foreach (array_reverse($locks) as $name) {
                 $connection->select('SELECT RELEASE_LOCK(?)', [$name]);
