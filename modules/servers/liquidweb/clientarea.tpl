@@ -48,6 +48,27 @@
                 <dd>{$lwPower|escape:'html'}</dd>
             </dl>
             <p class="text-muted"><small>{$lwLang.lastChecked|escape:'html'}: {$lwUpdated|escape:'html'}. {$lwLang.powerCached|escape:'html'}</small></p>
+            {if $lwFirewallUrl}
+                <section class="lw-network" aria-label="Cloud Firewall">
+                    <h4>Cloud Firewall</h4>
+                    {if $lwFirewallOpened}
+                        {if $lwFirewallError}
+                            <p role="status">{$lwLang.fwError|escape:'html'}</p>
+                        {else}
+                            <p><strong>{$lwFirewallMode|escape:'html'}</strong></p>
+                            {if $lwFirewallRules}
+                                <p>{if $lwFirewallBasic}{$lwLang.fwServices|escape:'html'}{else}{$lwLang.fwRules|escape:'html'}{/if}</p>
+                                <ol style="text-align:left; overflow-wrap:anywhere">
+                                    {foreach $lwFirewallRules as $rule}<li>{$rule|escape:'html'}</li>{/foreach}
+                                </ol>
+                            {elseif !$lwFirewallDisabled}
+                                <p>{$lwLang.fwEmpty|escape:'html'}</p>
+                            {/if}
+                        {/if}
+                    {/if}
+                    <a class="btn btn-default" href="{$lwFirewallUrl|escape:'html'}">{if $lwFirewallOpened}{$lwLang.fwRefresh|escape:'html'}{else}{$lwLang.fwView|escape:'html'}{/if}</a>
+                </section>
+            {/if}
             <section id="lw-network" class="lw-network" aria-label="{$lwLang.networkTraffic|escape:'html'}">
                 <h4>{$lwLang.networkTraffic|escape:'html'}</h4>
                 {if $lwNetwork}

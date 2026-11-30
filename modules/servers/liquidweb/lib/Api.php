@@ -26,6 +26,7 @@ final class Api
             'server/power/status' => 'v3',
             'monitoring/bandwidth/graph' => 'v2',
             'network/firewall/details' => 'v2',
+            'network/firewall/rules' => 'v2',
         ];
         if (!isset($routes[$method])) {
             throw new \InvalidArgumentException('Operation not allowed.');
